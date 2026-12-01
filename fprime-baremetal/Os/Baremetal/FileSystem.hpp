@@ -5,7 +5,7 @@
 #ifndef OS_BAREMETAL_FILESYSTEM_HPP
 #define OS_BAREMETAL_FILESYSTEM_HPP
 
-#include "Os/FileSystem.hpp"
+#include <Os/Interfaces/FileSystemInterface.hpp>
 
 namespace Os {
 namespace Baremetal {

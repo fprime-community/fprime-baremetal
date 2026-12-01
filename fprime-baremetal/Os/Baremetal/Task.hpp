@@ -1,8 +1,8 @@
 // ======================================================================
-// \title Os/Stub/Task.hpp
-// \brief stub definitions for Os::Task
+// \title fprime-baremetal/Os/Baremetal/Task.hpp
+// \brief baremetal definitions for Os::Task
 // ======================================================================
-#include "Os/Task.hpp"
+#include <Os/Interfaces/TaskInterface.hpp>
 
 #ifndef OS_BAREMETAL_TASK_HPP
 #define OS_BAREMETAL_TASK_HPP
