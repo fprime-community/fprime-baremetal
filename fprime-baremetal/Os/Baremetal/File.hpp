@@ -5,7 +5,7 @@
 #ifndef OS_BAREMETAL_FILE_HPP
 #define OS_BAREMETAL_FILE_HPP
 
-#include <Os/File.hpp>
+#include <Os/Interfaces/FileInterface.hpp>
 
 namespace Os {
 namespace Baremetal {
@@ -21,7 +21,7 @@ struct BaremetalFileHandle : public FileHandle {
     FwIndexType m_file_descriptor = INVALID_FILE_DESCRIPTOR;
     FwIndexType m_state_entry = INVALID_STATE_ENTRY;
     //! File mode
-    Os::FileInterface::Mode m_mode = Os::File::Mode::OPEN_NO_MODE;
+    Os::FileInterface::Mode m_mode = Os::FileInterface::Mode::OPEN_NO_MODE;
 };
 
 //! \brief baremetal implementation of Os::File

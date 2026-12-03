@@ -4,7 +4,7 @@
 // ======================================================================
 
 #include <Fw/Types/Assert.hpp>
-#include <Os/File.hpp>
+#include <Os/Interfaces/FileInterface.hpp>
 #include <cstring>
 #include <fprime-baremetal/Os/Baremetal/File.hpp>
 #include <fprime-baremetal/Os/Baremetal/MicroFs/MicroFs.hpp>
@@ -60,7 +60,7 @@ BaremetalFile::Status BaremetalFile::open(const char* path,
     auto status = MicroFs::getFileStateIndex(path, entry);
     // not found
     if (status == MicroFs::INVALID) {
-        return Os::File::Status::DOESNT_EXIST;
+        return Os::FileInterface::Status::DOESNT_EXIST;
     }
 
     MicroFs::MicroFsFileState* state = MicroFs::getFileStateFromIndex(entry);
@@ -69,14 +69,14 @@ BaremetalFile::Status BaremetalFile::open(const char* path,
     FwIndexType fdEntry = 0;
     status = MicroFs::getFileStateNextFreeFd(state, fdEntry);
     if (status == MicroFs::Status::INVALID) {
-        return Os::File::Status::NO_MORE_RESOURCES;
+        return Os::FileInterface::Status::NO_MORE_RESOURCES;
     }
 
     switch (mode) {
         case OPEN_READ:
             // if not written to yet, doesn't exist for read
             if (!state->created) {
-                return Os::File::Status::DOESNT_EXIST;
+                return Os::FileInterface::Status::DOESNT_EXIST;
             }
             state->fd[fdEntry].loc = 0;
             break;
@@ -91,7 +91,7 @@ BaremetalFile::Status BaremetalFile::open(const char* path,
             break;
         case OPEN_CREATE:
             if (state->created && (overwrite == BaremetalFile::OverwriteType::NO_OVERWRITE)) {
-                return Os::File::Status::FILE_EXISTS;
+                return Os::FileInterface::Status::FILE_EXISTS;
             }
             // truncate file length to zero
             state->currSize = 0;
@@ -137,8 +137,8 @@ BaremetalFile::Status BaremetalFile::preallocate(FwSizeType offset, FwSizeType l
         MicroFs::getFileStateFromIndex(this->m_handle.m_state_entry - MicroFs::MICROFS_FD_OFFSET);
     FW_ASSERT(state != nullptr);
     FwSizeType sum = offset + length;
-    auto status = (sum > state->dataSize) ? Os::File::Status::BAD_SIZE : Os::File::Status::OP_OK;
-    if (status == Os::File::Status::OP_OK) {
+    auto status = (sum > state->dataSize) ? Os::FileInterface::Status::BAD_SIZE : Os::FileInterface::Status::OP_OK;
+    if (status == Os::FileInterface::Status::OP_OK) {
         if (state->currSize < sum) {
             (void)memset(&state->data[state->currSize], 0, sum - state->currSize);
             state->currSize = sum;

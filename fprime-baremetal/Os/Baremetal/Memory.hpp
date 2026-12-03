@@ -2,7 +2,7 @@
 // \title fprime-baremetal/Os/Baremetal/Memory.hpp
 // \brief implementation for Os::Baremetal::BaremetalMemory, header definitions
 // ======================================================================
-#include <Os/Memory.hpp>
+#include <Os/Interfaces/MemoryInterface.hpp>
 #include <cstdio>
 #ifndef OS_Baremetal_Memory_HPP
 #define OS_Baremetal_Memory_HPP
