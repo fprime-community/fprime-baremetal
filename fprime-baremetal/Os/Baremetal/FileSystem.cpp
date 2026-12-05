@@ -3,6 +3,7 @@
 // \brief Baremetal implementation for Os::FileSystem
 // ======================================================================
 #include "fprime-baremetal/Os/Baremetal/FileSystem.hpp"
+#include <Os/FileSystem.hpp>
 #include <cstdio>
 #include <cstring>
 #include <fprime-baremetal/Os/Baremetal/MicroFs/MicroFs.hpp>

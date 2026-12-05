@@ -2,7 +2,7 @@
 // \title fprime-baremetal/Os/Baremetal/Cpu.hpp
 // \brief implementation for Os::Baremetal::BaremetalCpu header definitions
 // ======================================================================
-#include <Os/Cpu.hpp>
+#include <Os/Interfaces/CpuInterface.hpp>
 #include <cstdio>
 #ifndef OS_Baremetal_Cpu_HPP
 #define OS_Baremetal_Cpu_HPP
