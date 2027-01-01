@@ -115,7 +115,7 @@ TEST_F(DualFsTest, RamWorksWithoutFlash) {
     writeFile("/ram/param.db", "ram");
     expectContents("/ram/param.db", "ram");
     Os::File file;
-    EXPECT_NE(file.open("/flash/x", Os::File::OPEN_CREATE, Os::File::OVERWRITE), Os::File::OP_OK);
+    EXPECT_EQ(file.open("/flash/x", Os::File::OPEN_CREATE, Os::File::OVERWRITE), Os::File::OTHER_ERROR);
 }
 
 TEST_F(DualFsTest, MovesAcrossBackends) {
@@ -159,6 +159,8 @@ TEST_F(DualFsTest, FreeSpaceIsReportedForFlashButNotRoot) {
     EXPECT_EQ(Os::FileSystem::getFreeSpace("/", total, free), Os::FileSystem::NOT_SUPPORTED);
     ASSERT_EQ(Os::FileSystem::getFreeSpace("/flash", total, free), Os::FileSystem::OP_OK);
     EXPECT_EQ(total, static_cast<FwSizeType>(BLOCK_SIZE * BLOCK_COUNT));
+    EXPECT_GT(free, 0U);
+    EXPECT_LT(free, total);
 }
 
 TEST_F(DualFsTest, FlashDirectoryListingSkipsDotEntries) {

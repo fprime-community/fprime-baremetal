@@ -27,18 +27,18 @@ class BlockDevice {
 };
 
 struct Geometry {
-    lfs_size_t readSize;
-    lfs_size_t programSize;
-    lfs_size_t blockSize;
-    lfs_size_t blockCount;
-    lfs_size_t cacheSize;
-    lfs_size_t lookaheadSize;
-    int32_t blockCycles;
+    lfs_size_t readSize{0};
+    lfs_size_t programSize{0};
+    lfs_size_t blockSize{0};
+    lfs_size_t blockCount{0};
+    lfs_size_t cacheSize{0};
+    lfs_size_t lookaheadSize{0};
+    int32_t blockCycles{0};
 };
 
 struct Buffer {
-    void* data;
-    lfs_size_t size;
+    void* data{nullptr};
+    lfs_size_t size{0};
 };
 
 struct Buffers {

@@ -8,5 +8,5 @@ BSD 3-Clause license in `LICENSE.md`.
 The backend builds littlefs with `LFS_NO_MALLOC` and rejects `LFS_MALLOC`
 and `LFS_FREE` overrides. The caller must supply the filesystem caches and
 lookahead buffer; every open file must use `lfs_file_opencfg` with its own
-preallocated cache. The F Prime file delegates and their bounded cache pool
-are not implemented yet.
+preallocated cache. The F Prime delegates in `Osal/` provide this from a static
+pool of 8 file slots, each with a 256-byte cache.

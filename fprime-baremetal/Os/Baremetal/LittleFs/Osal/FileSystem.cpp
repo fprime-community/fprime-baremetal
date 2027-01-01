@@ -82,7 +82,7 @@ FileSystem::Status FileSystem::_getFreeSpace(const char* path, FwSizeType& total
     const FwSizeType blockCount = handle->cfg->block_count;
     totalBytes = blockSize * blockCount;
     const FwSizeType usedBytes = static_cast<FwSizeType>(usedBlocks) * blockSize;
-    freeBytes = totalBytes - usedBytes;
+    freeBytes = (usedBytes > totalBytes) ? 0 : (totalBytes - usedBytes);
     return OP_OK;
 }
 
@@ -101,10 +101,7 @@ FileSystem::Status FileSystem::_getPathType(const char* path, PathType& pathType
 }
 
 FileSystem::Status FileSystem::_getWorkingDirectory(char* path, FwSizeType bufferSize) {
-    if (path == nullptr || bufferSize == 0) {
-        return BUFFER_TOO_SMALL;
-    }
-    if (bufferSize < 2) {
+    if (path == nullptr || bufferSize < 2) {
         return BUFFER_TOO_SMALL;
     }
     path[0] = '/';

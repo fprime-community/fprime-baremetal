@@ -92,8 +92,11 @@ File& File::operator=(const File& other) {
             FileSlot& source = s_fileSlots[other.m_handle.slot];
             if (this->open(source.path, source.mode, source.overwrite) == OP_OK) {
                 const lfs_soff_t sourcePosition = lfs_file_tell(getFilesystem()->getHandle(), &source.file);
-                if (sourcePosition >= 0 &&
-                    this->seek(static_cast<FwSignedSizeType>(sourcePosition), SeekType::ABSOLUTE) != OP_OK) {
+                Status seekStatus = OTHER_ERROR;
+                if (sourcePosition >= 0) {
+                    seekStatus = this->seek(static_cast<FwSignedSizeType>(sourcePosition), SeekType::ABSOLUTE);
+                }
+                if (seekStatus != OP_OK) {
                     this->close();
                 }
             }
@@ -124,6 +127,9 @@ File::Status File::open(const char* path, Mode mode, OverwriteType overwrite) {
     for (FwIndexType index = 0; index < FILE_SLOT_COUNT; ++index) {
         FileSlot& slot = s_fileSlots[index];
         if (!slot.inUse) {
+            if (handle->cfg->cache_size > FILE_CACHE_SIZE) {
+                return NO_MORE_RESOURCES;
+            }
             slot.config = {};
             slot.config.buffer = slot.cache;
             const int result = lfs_file_opencfg(handle, &slot.file, path, flags, &slot.config);
@@ -197,7 +203,8 @@ File::Status File::seek(FwSignedSizeType offset, SeekType seekType) {
     if (this->m_handle.slot == INVALID_SLOT) {
         return NOT_OPENED;
     }
-    if (offset < 0) {
+    if (offset < std::numeric_limits<lfs_soff_t>::min() || offset > std::numeric_limits<lfs_soff_t>::max() ||
+        (seekType == ABSOLUTE && offset < 0)) {
         return INVALID_ARGUMENT;
     }
     LittleFs::FileSystem* const filesystem = getFilesystem();
