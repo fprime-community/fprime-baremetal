@@ -113,10 +113,16 @@ Directory::Status Directory::read(char* fileNameBuffer, FwSizeType bufferSize) {
     if (result <= 0) {
         return result == 0 ? NO_MORE_FILES : mapDirectoryError(result);
     }
-    const FwSizeType nameLength = static_cast<FwSizeType>(std::strlen(info.name));
-    const FwSizeType copyLength = (nameLength < bufferSize) ? nameLength : (bufferSize - 1);
-    std::memcpy(fileNameBuffer, info.name, copyLength);
-    fileNameBuffer[copyLength] = '\0';
+    const char* const terminator = static_cast<const char*>(std::memchr(info.name, '\0', sizeof(info.name)));
+    if (terminator == nullptr) {
+        return OTHER_ERROR;
+    }
+    const FwSizeType nameLength = static_cast<FwSizeType>(terminator - info.name);
+    if (nameLength >= bufferSize) {
+        fileNameBuffer[0] = '\0';
+        return OTHER_ERROR;
+    }
+    std::memcpy(fileNameBuffer, info.name, nameLength + 1);
     return OP_OK;
 }
 
