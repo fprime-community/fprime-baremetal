@@ -136,7 +136,7 @@ TEST_F(DualFsTest, SmallWritesDoNotEraseABlockEach) {
     const unsigned erasedBefore = this->device.eraseCount;
     for (unsigned i = 0; i < CHUNKS; i++) {
         FwSizeType size = chunk.size();
-        ASSERT_EQ(file.write(chunk.data(), size), Os::File::OP_OK);
+        ASSERT_EQ(file.write(chunk.data(), size, Os::File::NO_WAIT), Os::File::OP_OK);
     }
     ASSERT_EQ(file.flush(), Os::File::OP_OK);
     EXPECT_LT(this->device.eraseCount - erasedBefore, 8U);
@@ -173,6 +173,44 @@ TEST_F(DualFsTest, FlashDirectoryListingSkipsDotEntries) {
     ASSERT_EQ(directory.read(name.data(), name.size()), Os::Directory::OP_OK);
     EXPECT_STREQ(name.data(), "a");
     EXPECT_EQ(directory.read(name.data(), name.size()), Os::Directory::NO_MORE_FILES);
+}
+
+TEST_F(DualFsTest, RejectsRelativeFlashPaths) {
+    Os::File file;
+    EXPECT_EQ(file.open("relative.bin", Os::File::OPEN_CREATE, Os::File::OVERWRITE), Os::File::INVALID_ARGUMENT);
+    Os::Directory directory;
+    EXPECT_EQ(directory.open("relative-dir", Os::Directory::READ), Os::Directory::OTHER_ERROR);
+}
+
+TEST_F(DualFsTest, RejectsOpeningWhileDirectoryIsOpen) {
+    ASSERT_EQ(Os::FileSystem::createDirectory("/flash/logs"), Os::FileSystem::OP_OK);
+    Os::Directory directory;
+    ASSERT_EQ(directory.open("/flash/logs", Os::Directory::READ), Os::Directory::OP_OK);
+    EXPECT_EQ(directory.open("/ram", Os::Directory::READ), Os::Directory::BAD_DESCRIPTOR);
+    directory.close();
+    EXPECT_EQ(directory.open("/flash/logs", Os::Directory::READ), Os::Directory::OP_OK);
+}
+
+TEST_F(DualFsTest, CopyOfCreateHandleDoesNotTruncate) {
+    Os::File source;
+    ASSERT_EQ(source.open("/flash/original", Os::File::OPEN_CREATE, Os::File::OVERWRITE), Os::File::OP_OK);
+    const U8 first = 0x31;
+    FwSizeType size = 1;
+    ASSERT_EQ(source.write(&first, size), Os::File::OP_OK);
+
+    Os::File copy(source);
+    FwSizeType copyPosition = 0;
+    ASSERT_EQ(copy.position(copyPosition), Os::File::OP_OK);
+    EXPECT_EQ(copyPosition, 1U);
+    copy.close();
+    source.close();
+
+    Os::File reopened;
+    ASSERT_EQ(reopened.open("/flash/original", Os::File::OPEN_READ), Os::File::OP_OK);
+    U8 actual = 0;
+    size = 1;
+    ASSERT_EQ(reopened.read(&actual, size), Os::File::OP_OK);
+    EXPECT_EQ(actual, first);
 }
 
 }  // namespace

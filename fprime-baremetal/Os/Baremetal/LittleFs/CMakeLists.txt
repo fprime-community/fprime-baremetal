@@ -16,6 +16,7 @@ register_fprime_module(
 target_compile_definitions(Os_Baremetal_LittleFs_Core PUBLIC LFS_NO_MALLOC)
 target_compile_definitions(Os_Baremetal_LittleFs_Core PRIVATE
     LFS_DEFINES=fprime-baremetal/Os/Baremetal/LittleFs/NoMalloc.h
+    LFS_NO_ASSERT
 )
 
 add_fprime_subdirectory("${CMAKE_CURRENT_LIST_DIR}/Osal")

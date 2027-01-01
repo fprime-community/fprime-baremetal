@@ -21,7 +21,8 @@ register_fprime_config(
 |---|---|
 | `/ram`, `/ram/...` | MicroFs. Register each file as an alias, e.g. `MicroFs::registerAlias("/ram/param.db", "/bin0/file0")` |
 | `/flash`, `/flash/...` | littlefs, with the `/flash` prefix removed |
-| anything else | littlefs, unchanged |
+| any other absolute path | littlefs, unchanged |
+| relative path | rejected with an invalid-path/invalid-argument status |
 
 - Renaming between RAM and flash returns `EXDEV_ERROR`, so `Os::FileSystem::moveFile` copies and removes instead.
 - `getFreeSpace("/")` returns `NOT_SUPPORTED`; use `"/flash"`. littlefs walks the filesystem to count free blocks,
@@ -35,13 +36,20 @@ register_fprime_config(
 - RAM contents are lost on reset. Persisting them is the application's responsibility.
 - All littlefs buffers, file slots (8) and directory slots (4) are static. MicroFs allocates once, from the
   `Fw::MemAllocator` given to `MicroFsInit`.
+- All LittleFs and DualFs operations must be serialized. The repository's Baremetal `Os::Task` is cooperative, but
+  this implementation must not be used with a preemptive task or concurrent component context without external
+  serialization of the shared `lfs_t` and slot pools.
 
 ## Durability
 
 Flash writes are committed by `flush()` or `close()`; a reset before that returns the file to its previous committed
-state. Only `OPEN_SYNC_WRITE` commits on every write. `WaitType::WAIT` does not: it is the default for every write, and
-appending after a commit makes littlefs erase and copy a block, so each small write would cost a sector erase.
-`close()` cannot report an error, so call `flush()` first where a failed commit matters.
+state. `OPEN_SYNC_WRITE` commits on every write. `WaitType::WAIT` commits every write and is the default for framework
+writers, so callers such as `ComLogger` receive durable writes but may incur erase/copy work. `WaitType::NO_WAIT` only
+commits when `OPEN_SYNC_WRITE` is selected or the caller later calls `flush()`/`close()`. `close()` cannot report an
+error, so call `flush()` or use `WAIT` where a failed commit matters.
+
+Worst-case flash latency is bounded by a block erase plus copying up to `blockSize` bytes, or a full metadata walk for
+`getFreeSpace()`. Projects must size watchdog and rate-group slack for the configured block size and erase time.
 
 ## Unit tests
 
