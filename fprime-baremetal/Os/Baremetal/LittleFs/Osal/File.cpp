@@ -59,6 +59,13 @@ int makeFlags(Os::FileInterface::Mode mode, Os::FileInterface::OverwriteType ove
     }
 }
 
+Os::FileInterface::Mode copyOpenMode(Os::FileInterface::Mode mode) {
+    // OPEN_CREATE and its NO_OVERWRITE variant truncate or require a missing
+    // destination.  Reopening an existing open file must use a non-destructive
+    // mode while preserving the source handle position.
+    return mode == Os::FileInterface::OPEN_READ ? Os::FileInterface::OPEN_READ : Os::FileInterface::OPEN_WRITE;
+}
+
 }  // namespace
 
 namespace Os {
@@ -70,7 +77,7 @@ File::File(const File& other) : Os::FileInterface(), m_handle{} {
         return;
     }
     FileSlot& source = s_fileSlots[other.m_handle.slot];
-    const Status status = this->open(source.path, source.mode, source.overwrite);
+    const Status status = this->open(source.path, copyOpenMode(source.mode), source.overwrite);
     if (status == OP_OK) {
         FwSizeType position = 0;
         if (this->position(position) == OP_OK) {
@@ -90,7 +97,7 @@ File& File::operator=(const File& other) {
         this->close();
         if (other.m_handle.slot >= 0 && other.m_handle.slot < FILE_SLOT_COUNT) {
             FileSlot& source = s_fileSlots[other.m_handle.slot];
-            if (this->open(source.path, source.mode, source.overwrite) == OP_OK) {
+            if (this->open(source.path, copyOpenMode(source.mode), source.overwrite) == OP_OK) {
                 const lfs_soff_t sourcePosition = lfs_file_tell(getFilesystem()->getHandle(), &source.file);
                 Status seekStatus = OTHER_ERROR;
                 if (sourcePosition >= 0) {
@@ -252,9 +259,6 @@ File::Status File::read(U8* buffer, FwSizeType& size, WaitType wait) {
 }
 
 File::Status File::write(const U8* buffer, FwSizeType& size, WaitType wait) {
-    // WAIT is the default for Os::File::write. Syncing for it would make littlefs erase and copy a block on the next
-    // write, so only OPEN_SYNC_WRITE syncs per write; other modes commit on flush() or close()
-    (void)wait;
     if (this->m_handle.slot == INVALID_SLOT) {
         size = 0;
         return NOT_OPENED;
@@ -277,7 +281,7 @@ File::Status File::write(const U8* buffer, FwSizeType& size, WaitType wait) {
         return mapFileError(static_cast<int>(result));
     }
     size = static_cast<FwSizeType>(result);
-    return s_fileSlots[this->m_handle.slot].mode == OPEN_SYNC_WRITE
+    return (wait == WAIT || s_fileSlots[this->m_handle.slot].mode == OPEN_SYNC_WRITE)
                ? mapFileError(lfs_file_sync(handle, &s_fileSlots[this->m_handle.slot].file))
                : OP_OK;
 }

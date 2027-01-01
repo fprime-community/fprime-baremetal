@@ -22,6 +22,12 @@ inline bool isRamPath(const char* path) {
     return hasPrefix(path, "/ram");
 }
 
+//! Only absolute paths are accepted for flash routing. Relative names must not
+//! silently become flash operations.
+inline bool isSupportedPath(const char* path) {
+    return path != nullptr && path[0] == '/';
+}
+
 //! "/flash" names the littlefs root; all other non-RAM paths are passed to littlefs unchanged
 inline const char* flashPath(const char* path) {
     constexpr std::size_t FLASH_PREFIX_LENGTH = sizeof("/flash") - 1;

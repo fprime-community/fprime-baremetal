@@ -32,6 +32,7 @@ class Directory final : public Os::DirectoryInterface {
     Os::Baremetal::Directory::BaremetalDirectory m_ram{};
     Os::Baremetal::LittleFsOsal::Directory m_flash{};
     bool m_useRam{false};
+    bool m_open{false};
 };
 
 }  // namespace DualFs

@@ -17,6 +17,7 @@ File& File::operator=(const File& other) {
         this->m_ram = other.m_ram;
         this->m_flash = other.m_flash;
         this->m_useRam = other.m_useRam;
+        this->m_open = other.m_open;
     }
     return *this;
 }
@@ -30,13 +31,24 @@ Os::FileInterface& File::active() {
 
 File::Status File::open(const char* path, Mode mode, OverwriteType overwrite) {
     FW_ASSERT(path != nullptr);
+    if (this->m_open) {
+        return INVALID_ARGUMENT;
+    }
+    if (!isSupportedPath(path)) {
+        return INVALID_ARGUMENT;
+    }
     this->m_useRam = isRamPath(path);
-    return this->active().open(this->m_useRam ? path : flashPath(path), mode, overwrite);
+    const Status status = this->active().open(this->m_useRam ? path : flashPath(path), mode, overwrite);
+    if (status == OP_OK) {
+        this->m_open = true;
+    }
+    return status;
 }
 
 void File::close() {
     this->active().close();
     this->m_useRam = false;
+    this->m_open = false;
 }
 
 File::Status File::size(FwSizeType& size_result) {

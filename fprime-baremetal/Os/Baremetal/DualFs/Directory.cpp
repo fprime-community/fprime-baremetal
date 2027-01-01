@@ -24,8 +24,18 @@ Os::DirectoryHandle* Directory::getHandle() {
 
 Directory::Status Directory::open(const char* path, OpenMode mode) {
     FW_ASSERT(path != nullptr);
+    if (this->m_open) {
+        return BAD_DESCRIPTOR;
+    }
+    if (!isSupportedPath(path)) {
+        return OTHER_ERROR;
+    }
     this->m_useRam = isRamPath(path);
-    return this->active().open(this->m_useRam ? path : flashPath(path), mode);
+    const Status status = this->active().open(this->m_useRam ? path : flashPath(path), mode);
+    if (status == OP_OK) {
+        this->m_open = true;
+    }
+    return status;
 }
 
 Directory::Status Directory::rewind() {
@@ -39,6 +49,7 @@ Directory::Status Directory::read(char* fileNameBuffer, FwSizeType bufferSize) {
 void Directory::close() {
     this->active().close();
     this->m_useRam = false;
+    this->m_open = false;
 }
 
 }  // namespace DualFs

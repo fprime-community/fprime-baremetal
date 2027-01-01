@@ -38,6 +38,7 @@ class File final : public Os::FileInterface {
     Os::Baremetal::File::BaremetalFile m_ram{};
     Os::Baremetal::LittleFsOsal::File m_flash{};
     bool m_useRam{false};
+    bool m_open{false};
 };
 
 }  // namespace DualFs

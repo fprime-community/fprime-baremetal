@@ -17,11 +17,17 @@ Os::FileSystemHandle* FileSystem::getHandle() {
 
 FileSystem::Status FileSystem::_removeDirectory(const char* path) {
     FW_ASSERT(path != nullptr);
+    if (!isSupportedPath(path)) {
+        return INVALID_PATH;
+    }
     return isRamPath(path) ? this->m_ram._removeDirectory(path) : this->m_flash._removeDirectory(flashPath(path));
 }
 
 FileSystem::Status FileSystem::_removeFile(const char* path) {
     FW_ASSERT(path != nullptr);
+    if (!isSupportedPath(path)) {
+        return INVALID_PATH;
+    }
     return isRamPath(path) ? this->m_ram._removeFile(path) : this->m_flash._removeFile(flashPath(path));
 }
 
